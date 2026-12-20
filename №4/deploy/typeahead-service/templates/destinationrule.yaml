@@ -1,0 +1,18 @@
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: typeahead-service
+  namespace: typeahead
+spec:
+  host: typeahead-service
+  trafficPolicy:
+    loadBalancer:
+      simple: LEAST_REQUEST
+    connectionPool:
+      http:
+        http2MaxRequests: 1000
+    outlierDetection:
+      consecutive5xxErrors: 7
+      interval: 30s
+      baseEjectionTime: 15m
+      maxEjectionPercent: 50

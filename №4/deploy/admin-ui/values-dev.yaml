@@ -1,0 +1,10 @@
+replicaCount: 1
+hpa:
+  enabled: false
+pdb:
+  enabled: false
+istio:
+  virtualService:
+    enabled: true
+    hosts:
+      - admin.dev.typeahead.example.com

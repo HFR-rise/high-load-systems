@@ -1,0 +1,35 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: cdn-vs
+  namespace: typeahead
+spec:
+  hosts:
+    - "api.typeahead.example.com"
+  gateways:
+    - typeahead-gateway
+  http:
+    - name: get-suggestions
+      match:
+        - uri:
+            prefix: /suggest
+      timeout: 15ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: cdn
+            port:
+              number: 8080
+    - name: post-click
+      match:
+        - uri:
+            prefix: /click
+      timeout: 20ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: cdn
+            port:
+              number: 8080

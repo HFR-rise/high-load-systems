@@ -1,0 +1,21 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: click-logger-vs
+  namespace: typeahead
+spec:
+  hosts:
+    - click-logger
+  http:
+    - name: log-click
+      timeout: 120ms
+      retries:
+        attempts: 1
+        perTryTimeout: 50ms
+        retryOn: unavailable,deadline-exceeded
+        backoff: 20ms
+      route:
+        - destination:
+            host: click-logger
+            port:
+              number: 9091

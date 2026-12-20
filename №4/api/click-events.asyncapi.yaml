@@ -1,0 +1,20 @@
+asyncapi: 2.6.0
+info:
+  title: Click Events
+  description: Очередь событий для логирования кликов по подсказкам.
+  version: 1.0.0
+channels:
+  click-events:
+    description: Топик для передачи событий кликов от Logger к Consumer.
+    publish:
+      operationId: publishClickEvent
+      x-scenarios: [S2]
+      message:
+        $ref: '#/components/messages/ClickEvent'
+components:
+  messages:
+    ClickEvent:
+      name: ClickEvent
+      title: Событие клика
+      payload:
+        $ref: '../events/ClickEvent.schema.json' # Ссылка на вынесенную JSON-схему

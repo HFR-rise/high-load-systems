@@ -1,0 +1,20 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: admin-ui-vs
+  namespace: typeahead
+spec:
+  hosts:
+    - "admin.typeahead.example.com"
+  gateways:
+    - typeahead-gateway
+  http:
+    - name: admin-ui
+      timeout: 1000ms
+      retries:
+        attempts: 0
+      route:
+        - destination:
+            host: admin-ui
+            port:
+              number: 80
