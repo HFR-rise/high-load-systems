@@ -1,0 +1,10 @@
+env                 = "prod"
+zones               = ["ru-central1-a", "ru-central1-b", "ru-central1-c"]
+node_count_per_zone = 2
+k8s_version         = "1.29"
+node_platform       = "standard-v3"
+node_cores          = 8
+node_memory_gb      = 32
+redis_disk_gb       = 100
+clickhouse_disk_gb  = 500
+kafka_brokers       = 3

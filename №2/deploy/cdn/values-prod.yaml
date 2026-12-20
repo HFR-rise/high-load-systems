@@ -1,0 +1,15 @@
+replicaCount: 20
+hpa:
+  enabled: true
+  minReplicas: 10
+  maxReplicas: 80
+  targetCPUUtilizationPercentage: 70
+pdb:
+  enabled: true
+  minAvailable: 10
+istio:
+  virtualService:
+    enabled: true
+    hosts:
+      - api.typeahead.example.com
+    gateway: istio-system/istio-ingressgateway

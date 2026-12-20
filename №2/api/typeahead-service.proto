@@ -1,0 +1,21 @@
+syntax = "proto3";
+package typeahead.v1;
+
+service TypeaheadService {
+  // scenarios: S1
+  rpc GetSuggestions(GetSuggestionsRequest) returns (GetSuggestionsResponse);
+}
+
+message GetSuggestionsRequest {
+  string q = 1;
+  string region = 2;
+}
+
+message Suggestion {
+  string text = 1;
+  float score = 2;
+}
+
+message GetSuggestionsResponse {
+  repeated Suggestion suggestions = 1;
+}

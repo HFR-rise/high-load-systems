@@ -1,0 +1,14 @@
+# Terraform
+**/.terraform/
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# Helm
+**/charts/*.tgz
+
+# Временные файлы
+.tmp-*.yaml
+validate-debug.log

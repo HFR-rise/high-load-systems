@@ -1,0 +1,68 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
+
+title Typeahead System — C4 Deployment (prod)
+
+Person(user, "Посетитель", "Вводит префикс, кликает по подсказке")
+Person(moderator, "Модератор", "Удаляет/скрывает подсказки")
+
+Deployment_Node(region, "Облачный регион ru-central1", "Yandex Cloud") {
+
+  Deployment_Node(lb, "Балансировщик", "Yandex ALB / Network LB") {
+    Container(lbSvc, "Входной LB", "L4/L7", "Точка входа внешнего трафика")
+  }
+
+  Deployment_Node(k8s, "Кластер Kubernetes (Managed)", "Yandex Managed Kubernetes") {
+
+    Deployment_Node(zones, "Группы узлов × 3 зоны (a, b, c)", "по 2 узла в каждой зоне") {
+
+      Deployment_Node(ingress, "istio-ingressgateway × 1 на зону", "Istio Ingress Gateway") {
+        Container(igw, "istio-ingressgateway", "Envoy", "Приём HTTPS, маршрутизация")
+      }
+
+      Deployment_Node(apps, "Приложения (Pods)", "Deployments") {
+        Container(cdn, "CDN / Edge Gateway", "Envoy/Nginx", "TLS, регион, JWT")
+        Container(typeahead, "Typeahead Service × 12", "Go", "Подсказки")
+        Container(logger, "Click Logger × 9", "Go", "Приём кликов")
+        Container(consumer, "Click Consumer × 6", "Go", "Чтение Kafka → ClickHouse")
+        Container(admin, "Admin Service × 3", "Go", "Модерация")
+        Container(adminUi, "Admin UI × 3", "React", "Веб-интерфейс")
+        Container(reindex, "Reindex Worker × 1", "Go", "Фоновая пересборка")
+      }
+
+      Deployment_Node(selfHosted, "Self-hosted хранилища в K8s", "StatefulSet") {
+        Container(es, "Suggestion Index × 3", "Elasticsearch", "Префиксное дерево")
+      }
+    }
+
+    Deployment_Node(managed, "Managed-сервисы провайдера", "Yandex Cloud") {
+      ContainerDb(redis, "Edge Cache", "Managed Redis (Valkey)", "Кэш топ-10, TTL 300 с")
+      ContainerDb(ch, "Analytics Store", "Managed ClickHouse", "Таблица clicks")
+      ContainerQueue(kafka, "Kafka", "Managed Kafka", "Топик click-events")
+    }
+  }
+
+  Deployment_Node(ext, "Внешние системы", "Вне региона") {
+    System_Ext(auth, "Auth Provider", "OIDC (Keycloak)")
+  }
+}
+
+Rel(user, lbSvc, "HTTPS")
+Rel(moderator, lbSvc, "HTTPS")
+Rel(lbSvc, igw, "Передаёт запрос")
+Rel(igw, cdn, "Маршрутизация")
+Rel(cdn, typeahead, "gRPC GetSuggestions")
+Rel(cdn, logger, "gRPC LogClick")
+Rel(typeahead, es, "HTTP Search")
+Rel(typeahead, redis, "Redis GET/SET")
+Rel(logger, kafka, "publishClickEvent")
+Rel(kafka, consumer, "consumeClickEvent")
+Rel(consumer, ch, "SQL INSERT")
+Rel(cdn, admin, "HTTP deleteSuggestion")
+Rel(admin, es, "HTTP DeleteDocument")
+Rel(admin, redis, "Redis DEL")
+Rel(adminUi, auth, "OIDC authenticate")
+Rel(reindex, es, "HTTP BulkReindex")
+Rel(reindex, ch, "SQL readAggregates")
+
+@enduml
