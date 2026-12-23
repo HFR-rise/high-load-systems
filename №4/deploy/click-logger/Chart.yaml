@@ -1,6 +1,0 @@
-apiVersion: v2
-name: click-logger
-description: Click Logger Service (Go, gRPC + HTTP)
-type: application
-version: 1.0.0
-appVersion: "1.0.0"

@@ -1,9 +1,0 @@
-replicaCount: 12
-hpa:
-  enabled: true
-  minReplicas: 6
-  maxReplicas: 12
-  targetCPUUtilizationPercentage: 70
-pdb:
-  enabled: true
-  minAvailable: 4

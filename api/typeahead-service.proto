@@ -1,0 +1,24 @@
+syntax = "proto3";
+package typeahead.v1;
+
+service TypeaheadService {
+  // scenarios: S1
+  // Errors:
+  //   retryable: UNAVAILABLE, DEADLINE_EXCEEDED
+  //   non-retryable: INVALID_ARGUMENT, NOT_FOUND
+  rpc GetSuggestions(GetSuggestionsRequest) returns (GetSuggestionsResponse);
+}
+
+message GetSuggestionsRequest {
+  string q = 1;       // префикс, до 20 символов
+  string region = 2;  // регион, например ru-MOW
+}
+
+message Suggestion {
+  string text = 1;
+  float score = 2;
+}
+
+message GetSuggestionsResponse {
+  repeated Suggestion suggestions = 1; // до 10 подсказок
+}
