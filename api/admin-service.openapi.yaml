@@ -1,0 +1,44 @@
+openapi: 3.0.3
+info:
+  title: Admin Service API
+  description: API для модерации и управления подсказками.
+  version: 1.0.0
+servers:
+  - url: http://admin-service/v1
+paths:
+  /suggest/{id}:
+    delete:
+      operationId: deleteSuggestion
+      summary: Удалить или скрыть подсказку
+      description: Удаление идемпотентно: повторный вызов для уже удалённой подсказки возвращает 200 или 404, состояние не меняется.
+      x-scenarios: [S3]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID подсказки, которую нужно удалить
+          schema:
+            type: string
+            example: "sg-98765"
+      responses:
+        "200":
+          description: Подсказка успешно удалена (или уже была удалена); повтор безопасен
+          x-retryable: true
+        "400":
+          description: Неверный формат ID; повтор бесполезен
+          x-retryable: false
+        "401":
+          description: Не авторизован (отсутствует или неверный токен); повтор бесполезен
+          x-retryable: false
+        "403":
+          description: Доступ запрещен (недостаточно прав модератора); повтор бесполезен
+          x-retryable: false
+        "404":
+          description: Подсказка с таким ID не найдена; повтор бесполезен
+          x-retryable: false
+        "503":
+          description: Сервис временно недоступен; можно повторить
+          x-retryable: true
+        "504":
+          description: Таймаут; можно повторить
+          x-retryable: true

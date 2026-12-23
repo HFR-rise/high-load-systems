@@ -1,0 +1,29 @@
+asyncapi: 2.6.0
+info:
+  title: Click Events
+  description: Очередь событий для логирования кликов по подсказкам.
+  version: 1.0.0
+channels:
+  click-events:
+    description: >
+      Топик для передачи событий кликов от Click Logger к Click Consumer.
+      Доставка at-least-once; дедупликация выполняется на стороне Click Consumer
+      и Analytics Store по полю event_id (ReplacingMergeTree(clicked_at) ORDER BY (event_id)).
+    publish:
+      operationId: publishClickEvent
+      x-scenarios: [S2]
+      description: >
+        Публикация события клика. Продюсер Kafka идемпотентный (enable.idempotence=true),
+        но семантика доставки — at-least-once; повторная публикация с тем же event_id
+        не создаёт дубль в Analytics Store после дедупликации.
+      message:
+        $ref: '#/components/messages/ClickEvent'
+components:
+  messages:
+    ClickEvent:
+      name: ClickEvent
+      title: Событие клика
+      description: Событие клика по поисковой подсказке; event_id используется для дедупликации.
+      x-scenarios: [S2]
+      payload:
+        $ref: '../events/ClickEvent.schema.json'

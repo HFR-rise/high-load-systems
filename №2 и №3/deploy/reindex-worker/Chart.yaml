@@ -1,6 +1,0 @@
-apiVersion: v2
-name: reindex-worker
-description: Reindex Worker (Go, фоновая пересборка индекса)
-type: application
-version: 1.0.0
-appVersion: "1.0.0"

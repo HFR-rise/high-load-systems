@@ -1,6 +1,0 @@
-replicaCount: 3
-hpa:
-  enabled: false
-pdb:
-  enabled: true
-  minAvailable: 2

@@ -1,0 +1,67 @@
+openapi: 3.0.3
+info:
+  title: Click Logger Service API
+  description: API для приема и логирования кликов по подсказкам.
+  version: 1.0.0
+servers:
+  - url: http://click-logger-service/v1
+paths:
+  /click:
+    post:
+      operationId: logClick
+      summary: Зарегистрировать клик по подсказке
+      description: >
+        Операция идемпотентна при наличии заголовка Idempotency-Key:
+        повтор с тем же ключом и тем же телом возвращает 202 без создания дубля.
+        Без ключа операция не идемпотентна.
+      x-scenarios: [S2]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: >
+            Уникальный ключ запроса для предотвращения дублей (UUID).
+            Повтор с тем же ключом и тем же телом безопасен и возвращает 202.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [suggestion_id, position, timestamp]
+              properties:
+                suggestion_id:
+                  type: string
+                  example: "sg-12345"
+                position:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                  description: Позиция подсказки в списке (от 1 до 10)
+                  example: 3
+                timestamp:
+                  type: string
+                  format: date-time
+                  example: "2026-12-04T23:30:00Z"
+      responses:
+        "202":
+          description: Клик принят к обработке; повтор с тем же Idempotency-Key вернёт 202 без дубля
+          x-retryable: true
+        "400":
+          description: Неверное тело запроса (отсутствуют поля); повтор бесполезен
+          x-retryable: false
+        "401":
+          description: Не авторизован (отсутствует или неверный токен); повтор бесполезен
+          x-retryable: false
+        "409":
+          description: Конфликт — ключ Idempotency-Key уже использован с другим телом запроса; повтор с тем же телом не нужен
+          x-retryable: false
+        "503":
+          description: Сервис временно недоступен; можно повторить
+          x-retryable: true
+        "504":
+          description: Таймаут; можно повторить
+          x-retryable: true

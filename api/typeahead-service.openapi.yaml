@@ -1,0 +1,64 @@
+openapi: 3.0.3
+info:
+  title: Typeahead Service API
+  description: API для получения поисковых подсказок по префиксу.
+  version: 1.0.0
+servers:
+  - url: http://typeahead-service/v1
+paths:
+  /suggest:
+    get:
+      operationId: getSuggestions
+      summary: Получить топ-10 подсказок по префиксу
+      description: >
+        Операция идемпотентна: чистое чтение. Повтор безопасен.
+        Ошибки 503 и 504 можно повторять; 400, 401, 403 — нельзя.
+      x-scenarios: [S1]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Префикс для поиска (до 20 символов)
+          schema:
+            type: string
+            maxLength: 20
+        - name: region
+          in: query
+          required: true
+          description: Регион пользователя для фильтрации трендов
+          schema:
+            type: string
+            example: "ru-MOW"
+      responses:
+        "200":
+          description: Успешный ответ со списком подсказок
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items:
+                  type: object
+                  properties:
+                    text:
+                      type: string
+                      example: "поисковая подсказка"
+                    score:
+                      type: number
+                      format: float
+                      example: 0.95
+        "400":
+          description: Неверный формат запроса (например, пустой префикс или неверный регион); повтор бесполезен
+          x-retryable: false
+        "401":
+          description: Не авторизован (отсутствует или неверный токен); повтор бесполезен
+          x-retryable: false
+        "403":
+          description: Доступ запрещен (недостаточно прав); повтор бесполезен
+          x-retryable: false
+        "503":
+          description: Сервис временно недоступен; можно повторить
+          x-retryable: true
+        "504":
+          description: Таймаут при обработке запроса; можно повторить
+          x-retryable: true
