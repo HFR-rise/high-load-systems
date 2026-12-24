@@ -1,0 +1,30 @@
+# values-prod.yaml — suggestion-index
+# 3 реплики, 100 ГБ SSD, репликация 1, PDB minAvailable 2.
+replicaCount: 3
+
+resources:
+  requests:
+    cpu: 2
+    memory: 4Gi
+  limits:
+    cpu: 4
+    memory: 8Gi
+
+persistence:
+  enabled: true
+  storageClassName: yc-network-ssd
+  size: 100Gi
+
+index:
+  numberOfShards: 3
+  numberOfReplicas: 1
+
+esJavaOpts: "-Xms4g -Xmx4g"
+
+pdb:
+  enabled: true
+  minAvailable: 2
+
+podAntiAffinity:
+  enabled: true
+  topologyKey: topology.kubernetes.io/zone

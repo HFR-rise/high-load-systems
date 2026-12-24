@@ -1,0 +1,71 @@
+# values.yaml — suggestion-index (Elasticsearch, self-hosted)
+# 3 узла StatefulSet, 100 ГБ SSD каждый, репликация 1 (prod).
+# См. docs/3-platform.md §5.4.
+replicaCount: 3
+
+image:
+  repository: docker.elastic.co/elasticsearch/elasticsearch
+  tag: "8.15.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 9200
+  transportPort: 9300
+
+resources:
+  requests:
+    cpu: 2
+    memory: 4Gi
+  limits:
+    cpu: 4
+    memory: 8Gi
+
+persistence:
+  enabled: true
+  storageClassName: yc-network-ssd
+  size: 100Gi
+
+# Репликация индекса (number_of_replicas). 1 — каждый шард хранится на 2 узлах.
+index:
+  numberOfShards: 3
+  numberOfReplicas: 1
+
+# JVM heap: половина от limits.memory (8Gi → 4Gi)
+esJavaOpts: "-Xms4g -Xmx4g"
+
+# Пароль для встроенного пользователя elastic (в prod — из секрета)
+auth:
+  enabled: false
+  password: ""
+
+# anti-affinity: по 1 поду на зону (3 зоны → 3 пода)
+podAntiAffinity:
+  enabled: true
+  topologyKey: topology.kubernetes.io/zone
+
+# PDB для prod: minAvailable 2 (из 3 реплик)
+pdb:
+  enabled: true
+  minAvailable: 2
+
+# Istio: sidecar не нужен для Elasticsearch (внутренний трафик),
+# но для единообразия можно включить. По умолчанию — выключен.
+istio:
+  inject: "false"
+
+lifecycle:
+  preStopSleepSeconds: 10
+  terminationGracePeriodSeconds: 60
+
+# Проверки готовности
+readinessProbe:
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 6
+livenessProbe:
+  initialDelaySeconds: 60
+  periodSeconds: 20
+  timeoutSeconds: 5
+  failureThreshold: 6

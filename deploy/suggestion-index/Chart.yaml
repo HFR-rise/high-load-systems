@@ -1,0 +1,6 @@
+apiVersion: v2
+name: suggestion-index
+description: Suggestion Index (Elasticsearch, self-hosted, StatefulSet)
+type: application
+version: 1.0.0
+appVersion: "8.15.0"

@@ -1,0 +1,16 @@
+env                 = "prod"
+folder_id           = "<prod-folder-id>"
+cloud_id            = "<cloud-id>"
+zones               = ["ru-central1-a", "ru-central1-b", "ru-central1-c"]
+node_count_per_zone = 6
+k8s_version         = "1.29"
+node_platform       = "standard-v3"
+node_cores          = 8
+node_memory_gb      = 32
+redis_disk_gb       = 100
+redis_hosts         = 3
+redis_password      = "<prod-redis-password>"
+clickhouse_disk_gb  = 4500
+clickhouse_hosts    = 2
+kafka_brokers       = 3
+kafka_disk_gb       = 1500
