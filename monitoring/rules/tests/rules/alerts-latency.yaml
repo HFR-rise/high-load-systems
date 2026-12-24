@@ -1,0 +1,15 @@
+groups:
+- name: typeahead.alerts.latency
+  rules:
+  - alert: TypeaheadLatencyErrorBudgetBurn
+    annotations:
+      description: Scenario S1 (typeahead-service) latency p99 is burning error budget
+        at >14.4x the sustainable rate.
+      summary: S1 latency error budget burn rate exceeded
+    expr: "(\n  typeahead:sli_latency:ratio_rate1h < (1 - 14.4 * 0.01)\n)\nand\n(\n\
+      \  typeahead:sli_latency:ratio_rate5m < (1 - 14.4 * 0.01)\n)\n"
+    for: 2m
+    labels:
+      scenario: S1
+      severity: page
+      sli: latency

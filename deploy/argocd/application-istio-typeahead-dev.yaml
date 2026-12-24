@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-typeahead-dev
+  namespace: argocd
+spec:
+  project: typeahead
+  source:
+    repoURL: https://github.com/HFR-rise/high-load-systems.git
+    targetRevision: main
+    path: deploy/istio/typeahead
+    directory:
+      recurse: true
+      exclude: 'values-*.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: typeahead-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

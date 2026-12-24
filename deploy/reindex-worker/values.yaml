@@ -10,6 +10,7 @@ image:
 service:
   type: ClusterIP
   port: 8084
+  metricsPort: 9090
 
 resources:
   requests:

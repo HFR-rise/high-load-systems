@@ -12,4 +12,4 @@ istio:
     enabled: true
     hosts:
       - api.dev.typeahead.example.com
-    gateway: istio-system/istio-ingressgateway
+    gateway: istio-system/typeahead-gateway

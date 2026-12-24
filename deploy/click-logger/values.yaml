@@ -11,6 +11,7 @@ service:
   type: ClusterIP
   port: 8081
   grpcPort: 9091
+  metricsPort: 9092
 
 resources:
   requests:

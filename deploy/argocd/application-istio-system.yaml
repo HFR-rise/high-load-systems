@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: istio-system-prod
+  namespace: argocd
+spec:
+  project: typeahead
+  source:
+    repoURL: https://github.com/HFR-rise/high-load-systems.git
+    targetRevision: main
+    path: deploy/istio/istio-system
+    directory:
+      recurse: true
+      exclude: 'values-*.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-system
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: false
+    syncOptions:
+      - CreateNamespace=false

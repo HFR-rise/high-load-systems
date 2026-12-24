@@ -1,0 +1,18 @@
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: ingress-metrics
+  namespace: istio-system
+spec:
+  selector:
+    matchLabels:
+      istio: ingress
+  metrics:
+    - providers:
+        - name: prometheus
+      overrides:
+        - match:
+            metric: ALL_METRICS
+          tagOverrides:
+            reporting_interval:
+              value: "15s"

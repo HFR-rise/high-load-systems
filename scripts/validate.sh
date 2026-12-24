@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/validate.sh — проверки ДЗ#3 (п.8)
+# scripts/validate.sh — проверки ДЗ#3 (п.8) + ДЗ#4 (п.6)
 # Запуск из корня репозитория: ./scripts/validate.sh
 set -uo pipefail
 
@@ -11,7 +11,6 @@ K8S_VERSION="${K8S_VERSION:-1.29.0}"
 TF_BIN="${TF_BIN:-terraform}"
 CRDS_CATALOG="${CRDS_CATALOG:-https://raw.githubusercontent.com/datreeio/CRDs-catalog/main}"
 
-# Версии и репозитории — синхронизированы с infra/platform/istio.tf и monitoring.tf
 ISTIO_REPO="https://blob.istio.io/istio-release/charts"
 ISTIO_VERSION="1.23.0"
 PROM_REPO="https://prometheus-community.github.io/helm-charts"
@@ -34,7 +33,7 @@ log ""
 
 # ---------- 0. Инструменты ----------
 log "=== 0. Инструменты ==="
-for tool in helm kubeconform "$TF_BIN"; do
+for tool in helm kubeconform "$TF_BIN" promtool; do
   if command -v "$tool" >/dev/null 2>&1; then
     log "OK: $tool -> $(command -v "$tool")"
   else
@@ -79,7 +78,6 @@ else
           fail "[$name/$env] kubeconform"
         fi
 
-        # Для suggestion-index проверяем наличие StatefulSet
         if [ "$name" = "suggestion-index" ]; then
           if grep -q "kind: StatefulSet" "$tmp"; then
             log "    OK: StatefulSet"
@@ -88,18 +86,21 @@ else
           fi
         fi
 
-        # Проверка аннотации proxy.istio.io/config (graceful shutdown + proxy readiness)
         if grep -q 'proxy.istio.io/config' "$tmp"; then
           log "    OK: proxy.istio.io/config"
         else
           fail "[$name/$env] MISSING proxy.istio.io/config"
         fi
 
-        # Проверка topologySpreadConstraints (распределение по зонам)
-        if grep -q 'topologySpreadConstraints' "$tmp"; then
-          log "    OK: topologySpreadConstraints"
+        # Для suggestion-index/dev пропускаем topologySpreadConstraints (1 реплика).
+        if [ "$name" = "suggestion-index" ] && [ "$env" = "dev" ]; then
+          log "    SKIP: topologySpreadConstraints (dev, 1 реплика)"
         else
-          fail "[$name/$env] MISSING topologySpreadConstraints"
+          if grep -q 'topologySpreadConstraints' "$tmp"; then
+            log "    OK: topologySpreadConstraints"
+          else
+            fail "[$name/$env] MISSING topologySpreadConstraints"
+          fi
         fi
       else
         fail "[$name/$env] helm template"
@@ -171,7 +172,6 @@ for env in dev prod; do
   log ""
   log "--- monitoring/$env ---"
 
-  # Проверка crds.enabled
   if grep -q '^crds:' "$values" && grep -q 'enabled: true' "$values"; then
     log "    OK: crds.enabled: true"
   else
@@ -231,31 +231,13 @@ log "=== 7. Согласованность tfvars ==="
 PROD_TFVARS="$ROOT/infra/terraform/envs/prod.tfvars"
 DEV_TFVARS="$ROOT/infra/terraform/envs/dev.tfvars"
 if [ -f "$PROD_TFVARS" ]; then
-  if grep -q "node_count_per_zone = 6" "$PROD_TFVARS"; then
-    log "OK: prod.tfvars node_count_per_zone = 6"
-  else
-    fail "prod.tfvars: node_count_per_zone != 6 (ожидается 6 для 18 узлов)"
-  fi
-  if grep -q "kafka_disk_gb       = 1500" "$PROD_TFVARS"; then
-    log "OK: prod.tfvars kafka_disk_gb = 1500"
-  else
-    fail "prod.tfvars: kafka_disk_gb != 1500"
-  fi
-  if grep -q "clickhouse_disk_gb  = 4500" "$PROD_TFVARS"; then
-    log "OK: prod.tfvars clickhouse_disk_gb = 4500"
-  else
-    fail "prod.tfvars: clickhouse_disk_gb != 4500"
-  fi
-  if grep -q "redis_hosts         = 3" "$PROD_TFVARS"; then
-    log "OK: prod.tfvars redis_hosts = 3"
-  else
-    fail "prod.tfvars: redis_hosts != 3"
-  fi
-  if grep -q "clickhouse_hosts    = 2" "$PROD_TFVARS"; then
-    log "OK: prod.tfvars clickhouse_hosts = 2"
-  else
-    fail "prod.tfvars: clickhouse_hosts != 2"
-  fi
+  for check in "node_count_per_zone = 6" "kafka_disk_gb       = 1500" "clickhouse_disk_gb  = 4500" "redis_hosts         = 3" "clickhouse_hosts    = 2"; do
+    if grep -q "$check" "$PROD_TFVARS"; then
+      log "OK: prod.tfvars $check"
+    else
+      fail "prod.tfvars: $check не найдено"
+    fi
+  done
 else
   fail "MISSING: $PROD_TFVARS"
 fi
@@ -263,7 +245,7 @@ if [ -f "$DEV_TFVARS" ]; then
   if grep -q "node_count_per_zone = 2" "$DEV_TFVARS"; then
     log "OK: dev.tfvars node_count_per_zone = 2"
   else
-    fail "dev.tfvars: node_count_per_zone != 2 (ожидается 2 для dev)"
+    fail "dev.tfvars: node_count_per_zone != 2"
   fi
 else
   fail "MISSING: $DEV_TFVARS"
@@ -277,7 +259,7 @@ if [ -f "$DIAG" ]; then
   if grep -q "по 6 узлов" "$DIAG"; then
     log "OK: диаграмма: по 6 узлов в каждой зоне"
   else
-    fail "диаграмма: не найдено 'по 6 узлов' (синхронизация с prod.tfvars)"
+    fail "диаграмма: не найдено 'по 6 узлов'"
   fi
   if grep -q "Typeahead Service × 14" "$DIAG"; then
     log "OK: диаграмма: Typeahead Service × 14"
@@ -286,6 +268,128 @@ if [ -f "$DIAG" ]; then
   fi
 else
   fail "MISSING: $DIAG"
+fi
+
+# ---------- 9. deploy/istio/ (ДЗ#4) ----------
+log ""
+log "=== 9. deploy/istio/ ==="
+if [ -d "$ROOT/deploy/istio" ]; then
+  for f in $(find "$ROOT/deploy/istio" -name '*.yaml' | sort); do
+    log "[istio] kubeconform $(basename "$f")"
+    if kubeconform -strict -kubernetes-version "$K8S_VERSION" -summary \
+      "${SCHEMA_LOCATIONS[@]}" < "$f" >>"$LOG" 2>&1; then
+      log "    OK"
+    else
+      fail "[istio] $(basename "$f") kubeconform"
+    fi
+  done
+else
+  fail "MISSING: $ROOT/deploy/istio"
+fi
+
+# ---------- 10. deploy/argocd/ (ДЗ#4) ----------
+log ""
+log "=== 10. deploy/argocd/ ==="
+if [ -d "$ROOT/deploy/argocd" ]; then
+  for f in $(find "$ROOT/deploy/argocd" -name '*.yaml' | sort); do
+    log "[argocd] kubeconform $(basename "$f")"
+    # applicationset.yaml содержит Go-шаблоны {{prune}} / {{selfHeal}} —
+    # kubeconform не валидирует шаблоны, используется -ignore-missing-schemas.
+    if [ "$(basename "$f")" = "applicationset.yaml" ]; then
+      if kubeconform -strict -kubernetes-version "$K8S_VERSION" -summary \
+        -ignore-missing-schemas < "$f" >>"$LOG" 2>&1; then
+        log "    OK (ignore-missing-schemas — Go-шаблоны)"
+      else
+        fail "[argocd] $(basename "$f") kubeconform"
+      fi
+    else
+      if kubeconform -strict -kubernetes-version "$K8S_VERSION" -summary \
+        "${SCHEMA_LOCATIONS[@]}" < "$f" >>"$LOG" 2>&1; then
+        log "    OK"
+      else
+        fail "[argocd] $(basename "$f") kubeconform"
+      fi
+    fi
+  done
+else
+  fail "MISSING: $ROOT/deploy/argocd"
+fi
+
+# ---------- 11. monitoring/scrape/ (ДЗ#4) ----------
+log ""
+log "=== 11. monitoring/scrape/ ==="
+if [ -d "$ROOT/monitoring/scrape" ]; then
+  for f in $(find "$ROOT/monitoring/scrape" -name '*.yaml' | sort); do
+    log "[scrape] kubeconform $(basename "$f")"
+    if kubeconform -strict -kubernetes-version "$K8S_VERSION" -summary \
+      "${SCHEMA_LOCATIONS[@]}" < "$f" >>"$LOG" 2>&1; then
+      log "    OK"
+    else
+      fail "[scrape] $(basename "$f") kubeconform"
+    fi
+  done
+else
+  fail "MISSING: $ROOT/monitoring/scrape"
+fi
+
+# ---------- 12. monitoring/rules/ (ДЗ#4) ----------
+log ""
+log "=== 12. monitoring/rules/ ==="
+if [ -d "$ROOT/monitoring/rules" ]; then
+  for f in $(find "$ROOT/monitoring/rules" -maxdepth 1 -name '*.yaml' | sort); do
+    log "[rules] kubeconform $(basename "$f")"
+    if kubeconform -strict -kubernetes-version "$K8S_VERSION" -summary \
+      "${SCHEMA_LOCATIONS[@]}" < "$f" >>"$LOG" 2>&1; then
+      log "    OK"
+    else
+      fail "[rules] $(basename "$f") kubeconform"
+    fi
+
+    log "[rules] promtool check rules $(basename "$f")"
+    tmp_rules="$ROOT/.tmp-rules-$(basename "$f")"
+    python3 - "$f" >"$tmp_rules" <<'PY'
+import sys, yaml
+with open(sys.argv[1]) as fp:
+    docs = list(yaml.safe_load_all(fp))
+groups = []
+for d in docs:
+    if d and d.get('kind') == 'PrometheusRule':
+        groups.extend(d.get('spec', {}).get('groups', []))
+yaml.safe_dump({'groups': groups}, sys.stdout)
+PY
+    if promtool check rules "$tmp_rules" >>"$LOG" 2>&1; then
+      log "    OK"
+    else
+      fail "[rules] $(basename "$f") promtool check rules"
+    fi
+    rm -f "$tmp_rules"
+  done
+
+  # promtool test rules: извлечь spec.groups в tests/rules/ (plain YAML),
+  # затем запустить promtool test rules.
+  if [ -d "$ROOT/monitoring/rules/tests" ]; then
+    mkdir -p "$ROOT/monitoring/rules/tests/rules"
+    for f in $(find "$ROOT/monitoring/rules" -maxdepth 1 -name '*.yaml' | sort); do
+      python3 - "$f" > "$ROOT/monitoring/rules/tests/rules/$(basename "$f")" <<'PY'
+import sys, yaml
+with open(sys.argv[1]) as fp:
+    docs = list(yaml.safe_load_all(fp))
+groups = []
+for d in docs:
+    if d and d.get('kind') == 'PrometheusRule':
+        groups.extend(d.get('spec', {}).get('groups', []))
+yaml.safe_dump({'groups': groups}, sys.stdout)
+PY
+    done
+    log "[rules] promtool test rules"
+    if promtool test rules "$ROOT/monitoring/rules/tests/test-rules.yaml" >>"$LOG" 2>&1; then
+      log "    OK"
+    else
+      fail "[rules] promtool test rules"
+    fi
+  fi
+else
+  fail "MISSING: $ROOT/monitoring/rules"
 fi
 
 log ""

@@ -1,0 +1,29 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: typeahead-gateway
+  namespace: istio-system
+spec:
+  # Метка подов релиза istio-ingress — istio: ingress (не ingressgateway).
+  selector:
+    istio: ingress
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "api.typeahead.example.com"
+        - "admin.typeahead.example.com"
+      tls:
+        httpsRedirect: true
+    - port:
+        number: 443
+        name: https
+        protocol: HTTPS
+      tls:
+        mode: SIMPLE
+        credentialName: typeahead-tls
+      hosts:
+        - "api.typeahead.example.com"
+        - "admin.typeahead.example.com"

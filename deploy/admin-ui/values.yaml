@@ -9,6 +9,7 @@ image:
 service:
   type: ClusterIP
   port: 80
+  metricsPort: 9090
 
 resources:
   requests:

@@ -1,0 +1,82 @@
+# VirtualService для синхронных вызовов через mesh.
+# Хосты — полные имена Service из рендера чартов ДЗ#3:
+#   typeahead-service-typeahead-service, click-logger-click-logger,
+#   admin-service-admin-service.
+# Связи 2, 4, 9, 11, 12, 16 — вне mesh (Redis, SQL, ES, Auth) —
+# таймауты заданы в приложениях / конфигурации клиентов; здесь не описываются.
+---
+# Связь 3: CDN → Typeahead Service (gRPC). Внутренний VirtualService
+# (без gateways) — действует на вызовы внутри mesh.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: cdn-to-typeahead
+spec:
+  hosts:
+    - typeahead-service-typeahead-service
+  http:
+    - name: get-suggestions
+      match:
+        - uri:
+            prefix: /suggest
+      route:
+        - destination:
+            host: typeahead-service-typeahead-service
+            port:
+              number: 9090
+      timeout: 95ms
+      retries:
+        attempts: 1
+        perTryTimeout: 35ms
+        retryOn: unavailable,deadline_exceeded
+        backoff: 5ms
+---
+# Связь 6: CDN → Click Logger (gRPC).
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: cdn-to-click-logger
+spec:
+  hosts:
+    - click-logger-click-logger
+  http:
+    - name: log-click
+      match:
+        - uri:
+            prefix: /click
+      route:
+        - destination:
+            host: click-logger-click-logger
+            port:
+              number: 9091
+      timeout: 140ms
+      retries:
+        attempts: 1
+        perTryTimeout: 50ms
+        retryOn: unavailable,deadline_exceeded
+        backoff: 20ms
+---
+# Связь 10: CDN → Admin Service (HTTP).
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: cdn-to-admin
+spec:
+  hosts:
+    - admin-service-admin-service
+  http:
+    - name: delete-suggestion
+      match:
+        - uri:
+            prefix: /admin/delete
+      route:
+        - destination:
+            host: admin-service-admin-service
+            port:
+              number: 8080
+      timeout: 700ms
+      retries:
+        attempts: 1
+        perTryTimeout: 320ms
+        retryOn: unavailable,deadline_exceeded
+        backoff: 60ms
