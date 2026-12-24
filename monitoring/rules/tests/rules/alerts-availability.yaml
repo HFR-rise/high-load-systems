@@ -1,0 +1,15 @@
+groups:
+- name: typeahead.alerts.availability
+  rules:
+  - alert: TypeaheadAvailabilityErrorBudgetBurn
+    annotations:
+      description: Scenario S1 (typeahead-service) availability is burning error budget
+        at >14.4x the sustainable rate.
+      summary: S1 availability error budget burn rate exceeded
+    expr: "(\n  typeahead:sli_availability:ratio_rate1h < (1 - 14.4 * 0.0001)\n)\n\
+      and\n(\n  typeahead:sli_availability:ratio_rate5m < (1 - 14.4 * 0.0001)\n)\n"
+    for: 2m
+    labels:
+      scenario: S1
+      severity: page
+      sli: availability

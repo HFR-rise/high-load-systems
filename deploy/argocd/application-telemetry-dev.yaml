@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: telemetry-ingress-dev
+  namespace: argocd
+spec:
+  project: typeahead
+  source:
+    repoURL: https://github.com/HFR-rise/high-load-systems.git
+    targetRevision: main
+    path: deploy/istio/istio-system/telemetry
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false

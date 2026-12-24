@@ -1,0 +1,43 @@
+# values.yaml — reindex-worker (фоновая пересборка индекса)
+# 1 реплика, HPA/PDB не используются (фоновая задача). См. docs/3-platform.md §5.1.
+replicaCount: 1
+
+image:
+  repository: registry.example.com/typeahead/reindex-worker
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8084
+  metricsPort: 9090
+
+resources:
+  requests:
+    cpu: 1
+    memory: 2Gi
+  limits:
+    cpu: 2
+    memory: 4Gi
+
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 1
+  targetCPUUtilizationPercentage: 70
+
+pdb:
+  enabled: false
+  minAvailable: 1
+
+istio:
+  inject: "true"
+
+lifecycle:
+  preStopSleepSeconds: 10
+  terminationGracePeriodSeconds: 60
+
+env:
+  CLICKHOUSE_HOST: "typeahead-analytics"
+  ELASTICSEARCH_URL: "http://suggestion-index:9200"
+  REINDEX_INTERVAL: "1h"

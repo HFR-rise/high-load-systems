@@ -1,0 +1,20 @@
+# values-prod.yaml — CDN
+# HPA 10–80 по CPU 70% (3-platform.md §5.1).
+replicaCount: 20
+
+hpa:
+  enabled: true
+  minReplicas: 10
+  maxReplicas: 80
+  targetCPUUtilizationPercentage: 70
+
+pdb:
+  enabled: true
+  minAvailable: 6
+
+istio:
+  virtualService:
+    enabled: true
+    hosts:
+      - api.typeahead.example.com
+    gateway: istio-system/typeahead-gateway

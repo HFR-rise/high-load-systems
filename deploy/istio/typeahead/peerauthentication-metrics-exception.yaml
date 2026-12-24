@@ -1,0 +1,100 @@
+# Исключение из mTLS для порта метрик каждого приложения.
+# По одному PeerAuthentication на сервис (selector по app.kubernetes.io/name).
+# Порты метрик: typeahead 9091, click-logger 9092, остальные 9090.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: metrics-exception-typeahead
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: typeahead-service
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9091":
+      mode: DISABLE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: metrics-exception-click-logger
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: click-logger
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9092":
+      mode: DISABLE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: metrics-exception-click-consumer
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: click-consumer
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9090":
+      mode: DISABLE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: metrics-exception-cdn
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cdn
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9090":
+      mode: DISABLE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: metrics-exception-admin-service
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: admin-service
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9090":
+      mode: DISABLE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: metrics-exception-admin-ui
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: admin-ui
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9090":
+      mode: DISABLE
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: metrics-exception-reindex-worker
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: reindex-worker
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "9090":
+      mode: DISABLE

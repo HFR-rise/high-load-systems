@@ -1,0 +1,22 @@
+# Связь 5: Typeahead Service → Suggestion Index (Elasticsearch).
+# BUDGET ДЗ#2: 1 попытка, 20 мс; повторы запрещены.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: typeahead-to-suggestion-index
+spec:
+  hosts:
+    - suggestion-index-suggestion-index
+  http:
+    - name: search
+      match:
+        - uri:
+            prefix: /suggest/_search
+      route:
+        - destination:
+            host: suggestion-index-suggestion-index
+            port:
+              number: 9200
+      timeout: 20ms
+      retries:
+        attempts: 0

@@ -1,0 +1,21 @@
+groups:
+- name: typeahead.sli.latency
+  rules:
+  - expr: "(\n  sum(rate(istio_request_duration_milliseconds_bucket{\n    reporter=\"\
+      destination\",\n    destination_service_name=\"istio-ingressgateway\",\n   \
+      \ le=\"100\"\n  }[5m]))\n  or vector(0)\n)\n/\nsum(rate(istio_request_duration_milliseconds_bucket{\n\
+      \  reporter=\"destination\",\n  destination_service_name=\"istio-ingressgateway\"\
+      ,\n  le=\"+Inf\"\n}[5m]))\n"
+    record: typeahead:sli_latency:ratio_rate5m
+  - expr: "(\n  sum(rate(istio_request_duration_milliseconds_bucket{\n    reporter=\"\
+      destination\",\n    destination_service_name=\"istio-ingressgateway\",\n   \
+      \ le=\"100\"\n  }[1h]))\n  or vector(0)\n)\n/\nsum(rate(istio_request_duration_milliseconds_bucket{\n\
+      \  reporter=\"destination\",\n  destination_service_name=\"istio-ingressgateway\"\
+      ,\n  le=\"+Inf\"\n}[1h]))\n"
+    record: typeahead:sli_latency:ratio_rate1h
+  - expr: "(\n  sum(increase(istio_request_duration_milliseconds_bucket{\n    reporter=\"\
+      destination\",\n    destination_service_name=\"istio-ingressgateway\",\n   \
+      \ le=\"100\"\n  }[30d]))\n  or vector(0)\n)\n/\nsum(increase(istio_request_duration_milliseconds_bucket{\n\
+      \  reporter=\"destination\",\n  destination_service_name=\"istio-ingressgateway\"\
+      ,\n  le=\"+Inf\"\n}[30d]))\n"
+    record: typeahead:sli_latency:ratio_rate30d

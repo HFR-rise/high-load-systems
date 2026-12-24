@@ -1,0 +1,61 @@
+# promtool test rules — проверка срабатывания burn-rate алертов.
+# rule_files ссылаются на plain YAML с groups: (извлечённые spec.groups
+# из PrometheusRule), а не на сами PrometheusRule (CRD).
+rule_files:
+  - rules/sli-availability.yaml
+  - rules/sli-latency.yaml
+  - rules/alerts-availability.yaml
+  - rules/alerts-latency.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # Тест 1: доступность — 100% 200 OK, ошибок нет → алерт не срабатывает.
+  - interval: 1m
+    input_series:
+      - series: 'istio_requests_total{reporter="destination",destination_service_name="istio-ingressgateway",response_code="200"}'
+        values: '0+100x60'
+      - series: 'istio_requests_total{reporter="destination",destination_service_name="istio-ingressgateway",response_code="500"}'
+        values: '0+0x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TypeaheadAvailabilityErrorBudgetBurn
+        exp_alerts: []
+
+  # Тест 2: доступность — 100% 500 → алерт срабатывает (burn rate > 14.4x).
+  - interval: 1m
+    input_series:
+      - series: 'istio_requests_total{reporter="destination",destination_service_name="istio-ingressgateway",response_code="200"}'
+        values: '0+0x60'
+      - series: 'istio_requests_total{reporter="destination",destination_service_name="istio-ingressgateway",response_code="500"}'
+        values: '0+100x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TypeaheadAvailabilityErrorBudgetBurn
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              scenario: S1
+              sli: availability
+            exp_annotations:
+              summary: "S1 availability error budget burn rate exceeded"
+              description: "Scenario S1 (typeahead-service) availability is burning error budget at >14.4x the sustainable rate."
+
+  # Тест 3: задержка — все запросы > 100ms → алерт срабатывает.
+  - interval: 1m
+    input_series:
+      - series: 'istio_request_duration_milliseconds_bucket{reporter="destination",destination_service_name="istio-ingressgateway",le="100"}'
+        values: '0+0x60'
+      - series: 'istio_request_duration_milliseconds_bucket{reporter="destination",destination_service_name="istio-ingressgateway",le="+Inf"}'
+        values: '0+100x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TypeaheadLatencyErrorBudgetBurn
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              scenario: S1
+              sli: latency
+            exp_annotations:
+              summary: "S1 latency error budget burn rate exceeded"
+              description: "Scenario S1 (typeahead-service) latency p99 is burning error budget at >14.4x the sustainable rate."

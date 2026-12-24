@@ -1,0 +1,17 @@
+{{- if .Values.istio.virtualService.enabled }}
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: {{ include "cdn.fullname" . }}
+spec:
+  hosts:
+    {{- toYaml .Values.istio.virtualService.hosts | nindent 4 }}
+  gateways:
+    - {{ .Values.istio.virtualService.gateway }}
+  http:
+    - route:
+        - destination:
+            host: {{ include "cdn.fullname" . }}
+            port:
+              number: {{ .Values.service.port }}
+{{- end }}

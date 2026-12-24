@@ -1,0 +1,25 @@
+# Admin UI через mesh: маршрутизация от входного шлюза к admin-ui.
+# Связь 1c (Admin UI → CDN → Admin Service) — Admin UI получает трафик
+# от пользователя (модератора) через CDN/шлюз.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: admin-ui
+spec:
+  hosts:
+    - admin.typeahead.example.com
+  gateways:
+    - istio-system/typeahead-gateway
+  http:
+    - name: admin-ui-route
+      match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            host: admin-ui-admin-ui
+            port:
+              number: 80
+      timeout: 1000ms
+      retries:
+        attempts: 0

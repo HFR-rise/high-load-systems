@@ -1,0 +1,8 @@
+# values-dev.yaml
+replicaCount: 1
+
+hpa:
+  enabled: false
+
+pdb:
+  enabled: false

@@ -1,0 +1,10 @@
+# values-prod.yaml — admin-service
+# Число реплик фиксировано (3) и обосновано доступностью 99.9% (3-platform.md §5.1).
+replicaCount: 3
+
+hpa:
+  enabled: false
+
+pdb:
+  enabled: true
+  minAvailable: 2

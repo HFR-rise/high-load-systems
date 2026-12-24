@@ -1,0 +1,9 @@
+# values-prod.yaml — reindex-worker
+# 1 реплика, HPA/PDB не используются (фоновая задача, RTO <= 15 мин).
+replicaCount: 1
+
+hpa:
+  enabled: false
+
+pdb:
+  enabled: false

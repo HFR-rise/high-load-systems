@@ -1,0 +1,72 @@
+docs/diagrams/deployment.puml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
+
+title Typeahead System — C4 Deployment (prod)
+
+Person(user, "Посетитель", "Вводит префикс, кликает по подсказке")
+Person(moderator, "Модератор", "Удаляет/скрывает подсказки")
+
+Deployment_Node(region, "Облачный регион ru-central1", "Yandex Cloud") {
+
+  Deployment_Node(lb, "Балансировщик", "Yandex ALB / Network LB") {
+    Container(lbSvc, "Входной LB", "L4/L7", "Точка входа внешнего трафика")
+  }
+
+  Deployment_Node(k8s, "Кластер Kubernetes (Managed)", "Yandex Managed Kubernetes") {
+
+    Deployment_Node(zones, "Группы узлов × 3 зоны (a, b, c)", "по 6 узлов в каждой зоне (8 CPU / 32 GiB)") {
+
+      Deployment_Node(ingress, "istio-ingressgateway × 1 на зону", "Istio Ingress Gateway") {
+        Container(igw, "istio-ingressgateway × 1", "Envoy", "Приём HTTPS, маршрутизация")
+      }
+
+      Deployment_Node(apps, "Приложения (Pods)", "Deployments") {
+        Container(cdn, "CDN / Edge Gateway × 80", "Envoy/Nginx", "TLS, регион, JWT, rate limit")
+        Container(typeahead, "Typeahead Service × 14", "Go", "Подсказки (gRPC + HTTP)")
+        Container(logger, "Click Logger × 9", "Go", "Приём кликов (gRPC)")
+        Container(consumer, "Click Consumer × 6", "Go", "Чтение Kafka → ClickHouse")
+        Container(admin, "Admin Service × 3", "Go", "Модерация (HTTP)")
+        Container(adminUi, "Admin UI × 3", "React", "Веб-интерфейс модератора")
+        Container(reindex, "Reindex Worker × 1", "Go", "Фоновая пересборка индекса")
+      }
+
+      Deployment_Node(selfHosted, "Self-hosted хранилища в K8s", "StatefulSet") {
+        Container(es, "Suggestion Index × 3", "Elasticsearch", "Префиксное дерево, топ-10")
+      }
+    }
+  }
+
+  Deployment_Node(managed, "Managed-сервисы провайдера", "Yandex Cloud") {
+    ContainerDb(redis, "Edge Cache", "Managed Redis (Valkey)", "Кэш топ-10, TTL 300 с")
+    ContainerDb(ch, "Analytics Store", "Managed ClickHouse", "Таблица clicks (ReplacingMergeTree)")
+    ContainerQueue(kafka, "Kafka", "Managed Kafka", "Топик click-events, at-least-once")
+  }
+
+  Deployment_Node(ext, "Внешние системы", "Вне региона") {
+    System_Ext(auth, "Auth Provider", "OIDC (Keycloak)")
+  }
+}
+
+Rel(user, lbSvc, "HTTPS (S1, S2)")
+Rel(moderator, lbSvc, "HTTPS (S3)")
+Rel(lbSvc, igw, "Передаёт запрос")
+Rel(igw, cdn, "Маршрутизация")
+Rel(cdn, redis, "Redis GetPrefix (связь 2)")
+Rel(cdn, typeahead, "gRPC GetSuggestions (связь 3)")
+Rel(cdn, logger, "gRPC LogClick (связь 6)")
+Rel(cdn, admin, "HTTP deleteSuggestion (связь 10)")
+Rel(cdn, adminUi, "HTTP UI")
+Rel(typeahead, es, "HTTP Search (связь 5)")
+Rel(typeahead, redis, "Redis SetPrefix (связь 4, после ответа)")
+Rel(logger, kafka, "publishClickEvent (связь 7)")
+Rel(kafka, consumer, "consumeClickEvent (связь 8)")
+Rel(consumer, ch, "SQL INSERT (связь 9)")
+Rel(admin, es, "HTTP DeleteDocument (связь 11)")
+Rel(admin, redis, "Redis DelPrefix (связь 12)")
+Rel(adminUi, auth, "OIDC authenticate (связь 13)")
+Rel(adminUi, cdn, "POST /admin/delete (связь 1c)")
+Rel(admin, auth, "validateToken (связь 16)")
+Rel(reindex, es, "HTTP BulkReindex (связь 15)")
+Rel(reindex, ch, "SQL readAggregates (связь 14)")
+
+@enduml

@@ -1,0 +1,61 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: typeahead-apps
+  namespace: argocd
+spec:
+  generators:
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - env: dev
+                  targetRevision: main
+                  selfHeal: "true"
+                  prune: "true"
+                - env: prod
+                  targetRevision: main
+                  selfHeal: "false"
+                  prune: "false"
+          - list:
+              elements:
+                - chart: cdn
+                - chart: typeahead-service
+                - chart: click-logger
+                - chart: click-consumer
+                - chart: admin-service
+                - chart: admin-ui
+                - chart: reindex-worker
+                - chart: suggestion-index
+  template:
+    metadata:
+      name: '{{env}}-{{chart}}'
+    spec:
+      project: typeahead
+      source:
+        repoURL: https://github.com/HFR-rise/high-load-systems.git
+        targetRevision: '{{targetRevision}}'
+        path: 'deploy/{{chart}}'
+        helm:
+          releaseName: '{{chart}}'
+          valueFiles:
+            - values-{{env}}.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'typeahead-{{env}}'
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers:
+            - /spec/replicas
+        - group: apps
+          kind: StatefulSet
+          jsonPointers:
+            - /spec/replicas
+      syncPolicy:
+        automated:
+          prune: "{{prune}}"
+          selfHeal: "{{selfHeal}}"
+        syncOptions:
+          - CreateNamespace=true
+          - RespectIgnoreDifferences=true
