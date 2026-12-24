@@ -1,0 +1,16 @@
+env                 = "dev"
+folder_id           = "<dev-folder-id>"
+cloud_id            = "<cloud-id>"
+zones               = ["ru-central1-a"]
+node_count_per_zone = 2
+k8s_version         = "1.29"
+node_platform       = "standard-v3"
+node_cores          = 4
+node_memory_gb      = 16
+redis_disk_gb       = 10
+redis_hosts         = 1
+redis_password      = "<dev-redis-password>"
+clickhouse_disk_gb  = 50
+clickhouse_hosts    = 1
+kafka_brokers       = 1
+kafka_disk_gb       = 30

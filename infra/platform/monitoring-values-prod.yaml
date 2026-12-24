@@ -1,0 +1,46 @@
+crds:
+  enabled: true
+
+prometheus:
+  prometheusSpec:
+    resources:
+      requests:
+        cpu: 1800m
+        memory: 7600Mi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: yc-network-ssd
+          resources:
+            requests:
+              storage: 100Gi
+
+grafana:
+  enabled: false
+
+alertmanager:
+  enabled: false
+
+nodeExporter:
+  enabled: true
+
+kubeStateMetrics:
+  enabled: true
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi

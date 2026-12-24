@@ -1,0 +1,28 @@
+# values-dev.yaml — suggestion-index
+# 1 реплика, минимальные ресурсы, PDB выключен.
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 1
+    memory: 2Gi
+  limits:
+    cpu: 2
+    memory: 4Gi
+
+persistence:
+  enabled: true
+  storageClassName: yc-network-ssd
+  size: 50Gi
+
+index:
+  numberOfShards: 1
+  numberOfReplicas: 0
+
+esJavaOpts: "-Xms1g -Xmx1g"
+
+pdb:
+  enabled: false
+
+podAntiAffinity:
+  enabled: false

@@ -1,0 +1,8 @@
+# values-dev.yaml — typeahead-service
+replicaCount: 1
+
+hpa:
+  enabled: false
+
+pdb:
+  enabled: false

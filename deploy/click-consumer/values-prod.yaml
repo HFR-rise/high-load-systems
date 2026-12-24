@@ -1,0 +1,15 @@
+# values-prod.yaml — click-consumer
+# HPA 3–12 по CPU 70% (3-platform.md §5.1).
+# PDB minAvailable 2 <= hpa.minReplicas 3: drain возможен, после отказа зоны
+# остаётся ~2–4 реплики (RPO <= 1 мин сохраняется).
+replicaCount: 6
+
+hpa:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 12
+  targetCPUUtilizationPercentage: 70
+
+pdb:
+  enabled: true
+  minAvailable: 2

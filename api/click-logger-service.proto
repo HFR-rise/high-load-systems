@@ -1,0 +1,21 @@
+syntax = "proto3";
+package clicklogger.v1;
+
+service ClickLoggerService {
+  // scenarios: S2
+  // Errors:
+  //   retryable: UNAVAILABLE, DEADLINE_EXCEEDED
+  //   non-retryable: INVALID_ARGUMENT, ALREADY_EXISTS
+  rpc LogClick(LogClickRequest) returns (LogClickResponse);
+}
+
+message LogClickRequest {
+  string idempotency_key = 1; // UUID, ключ идемпотентности
+  string suggestion_id = 2;   // ID подсказки
+  int32 position = 3;         // позиция в списке, 1..10
+  string timestamp = 4;       // ISO 8601
+}
+
+message LogClickResponse {
+  string event_id = 1;        // UUID события
+}

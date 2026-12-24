@@ -1,0 +1,9 @@
+bucket                      = "typeahead-tfstate-prod"
+key                         = "terraform/prod/terraform.tfstate"
+region                      = "ru-central1"
+endpoint                    = "https://storage.yandexcloud.net"
+use_path_style              = true
+skip_region_validation      = true
+skip_credentials_validation = true
+skip_requesting_account_id  = true
+use_lockfile                = true

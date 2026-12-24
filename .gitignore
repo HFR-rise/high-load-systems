@@ -1,0 +1,23 @@
+# Terraform / OpenTofu
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars.bak
+.terraform.lock.hcl
+crash.log
+crash.*.log
+
+# Планы и логи
+validate.log
+validate-debug.log
+*.log
+
+# Временные файлы
+.tmp-*
+*.tmp
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
